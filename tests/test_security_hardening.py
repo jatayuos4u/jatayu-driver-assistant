@@ -58,12 +58,5 @@ def test_no_automatic_release_write_workflows():
     workflows = Path(__file__).resolve().parents[1] / '.github/workflows'
     for yml in workflows.glob('*.yml'):
         content = yml.read_text()
-        # A scoped one-time publisher is permitted only for the current release.
-        # It must be deleted immediately after the release has been verified.
-        if yml.name == 'publish-v1.2.5.yml':
-            assert "branches: [main]" in content
-            assert "- '.github/workflows/publish-v1.2.5.yml'" in content
-            assert 'gh release create v1.2.5' in content
-            continue
         assert 'contents: write' not in content
         assert 'gh release create' not in content
