@@ -1,6 +1,6 @@
 # Jatayu Driver Assistant — Basic Edition
 
-**Version:** 1.2.4  
+**Version:** 1.2.5  
 **Platform:** JatayuOS / Debian 13, KDE Plasma 6  
 **License:** GNU GPL v3 or later (`GPL-3.0-or-later`)
 
@@ -18,16 +18,16 @@ Jatayu Driver Assistant is a bilingual (English/Hindi), read-only hardware inven
 
 ## Download and install
 
-**Latest stable release: [Jatayu Driver Assistant Basic v1.2.4](https://github.com/jatayuos4u/jatayu-driver-assistant/releases/latest)**
+**Latest stable release: [Jatayu Driver Assistant Basic v1.2.5](https://github.com/jatayuos4u/jatayu-driver-assistant/releases/latest)**
 
-- **[Download Debian 13 package (.deb)](https://github.com/jatayuos4u/jatayu-driver-assistant/releases/download/v1.2.4/jatayu-driver-assistant_1.2.4-1_all.deb)**
-- [Download complete source code (.zip)](https://github.com/jatayuos4u/jatayu-driver-assistant/releases/download/v1.2.4/jatayu-driver-assistant-v1.2.4-source.zip)
-- [SHA-256 checksums](https://github.com/jatayuos4u/jatayu-driver-assistant/releases/download/v1.2.4/SHA256SUMS.txt)
+- **[Download Debian 13 package (.deb)](https://github.com/jatayuos4u/jatayu-driver-assistant/releases/download/v1.2.5/jatayu-driver-assistant_1.2.5-1_all.deb)**
+- [Download complete source code (.zip)](https://github.com/jatayuos4u/jatayu-driver-assistant/releases/download/v1.2.5/jatayu-driver-assistant-v1.2.5-source.zip)
+- [SHA-256 checksums](https://github.com/jatayuos4u/jatayu-driver-assistant/releases/download/v1.2.5/SHA256SUMS.txt)
 
 After downloading the .deb to your Downloads directory, install it with:
 
 ```sh
-sudo apt install ~/Downloads/jatayu-driver-assistant_1.2.4-1_all.deb
+sudo apt install ~/Downloads/jatayu-driver-assistant_1.2.5-1_all.deb
 ```
 
 Start from the applications menu or run `jatayu-driver-assistant` **without sudo**.
