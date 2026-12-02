@@ -246,13 +246,18 @@ class Window(QMainWindow):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(18)
         hero = QFrame(objectName='hero')
+        # Reserve enough height for the two-line English heading, description,
+        # and localized text even when the overview panel is compressed.
+        hero.setMinimumHeight(164)
+        hero.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
         hero_layout = QHBoxLayout(hero)
         hero_layout.setContentsMargins(25, 22, 25, 22)
         hero_text = QVBoxLayout()
-        hero_text.setSpacing(8)
+        hero_text.setSpacing(6)
         self.hero_badge = self.label('', 'heroBadge')
         self.hero_title = self.label('', 'heroTitle')
         self.hero_title.setWordWrap(True)
+        self.hero_title.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
         self.hero_desc = self.label('', 'heroDesc')
         self.hero_desc.setWordWrap(True)
         hero_text.addWidget(self.hero_badge)
@@ -303,7 +308,9 @@ class Window(QMainWindow):
         self.preview_scroll.setWidgetResizable(True)
         self.preview_scroll.setFrameShape(QFrame.Shape.NoFrame)
         self.preview_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.preview_scroll.setMinimumHeight(250)
+        # Allow the device preview to shrink before the banner text gets clipped
+        # on shorter desktops; the preview itself remains scrollable.
+        self.preview_scroll.setMinimumHeight(150)
         self.preview_scroll.setMaximumHeight(340)
         preview_body = QWidget()
         preview_body.setObjectName('previewBody')
