@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (
     QPushButton, QComboBox, QLineEdit, QTableWidget, QTableWidgetItem,
     QHeaderView, QFileDialog, QMessageBox, QFrame, QStackedWidget,
     QAbstractItemView, QGraphicsDropShadowEffect, QProgressBar, QScrollArea,
-    QSizePolicy, QDialog, QDialogButtonBox, QTextEdit,
+    QSizePolicy, QDialog, QDialogButtonBox, QTextEdit, QLayout,
 )
 from .scanner import scan_all, binding_state, summarize
 from .diagnostics import analyze
@@ -243,8 +243,12 @@ class Window(QMainWindow):
     def build_overview(self):
         page = QWidget()
         layout = QVBoxLayout(page)
-        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setContentsMargins(0, 0, 12, 0)
         layout.setSpacing(18)
+        # Critical: let the overview grow to its content's true minimum height.
+        # At 1366x768 the page becomes vertically scrollable instead of forcing
+        # the hero and metric cards to occupy overlapping geometry.
+        layout.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
         hero = QFrame(objectName='hero')
         # Reserve enough height for the two-line English heading, description,
         # and localized text even when the overview panel is compressed.
@@ -353,7 +357,13 @@ class Window(QMainWindow):
         self.notice = self.label('', 'notice')
         self.notice.setWordWrap(True)
         layout.addWidget(self.notice)
-        self.stack.addWidget(page)
+        self.overview_scroll = QScrollArea()
+        self.overview_scroll.setObjectName('overviewScroll')
+        self.overview_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.overview_scroll.setWidgetResizable(True)
+        self.overview_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.overview_scroll.setWidget(page)
+        self.stack.addWidget(self.overview_scroll)
 
     def build_devices(self):
         page = QWidget()
