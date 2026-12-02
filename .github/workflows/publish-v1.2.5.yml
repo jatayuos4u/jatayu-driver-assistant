@@ -1,0 +1,96 @@
+name: Publish Jatayu Driver Assistant v1.2.5 stable
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-v1.2.5.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    container:
+      image: debian:trixie
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Install Debian build, test, and publication tools
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            ca-certificates gh unzip build-essential dpkg-dev debhelper dh-python \
+            pybuild-plugin-pyproject python3-all python3-setuptools \
+            python3-pytest python3-pyside6.qtcore python3-pyside6.qtwidgets pciutils
+      - name: Run tests and build official package
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          python3 -m pytest -q tests/
+          dpkg-buildpackage -us -uc -b
+      - name: Verify Debian package and prepare source/checksums
+        run: |
+          set -eu
+          package=../jatayu-driver-assistant_1.2.5-1_all.deb
+          test -f "$package"
+          test "$(dpkg-deb -f "$package" Package)" = "jatayu-driver-assistant"
+          test "$(dpkg-deb -f "$package" Version)" = "1.2.5-1"
+          if dpkg-deb --contents "$package" | grep -E 'polkit-1/actions|dbus-1/system-services|dbus-1/system.d'; then
+            echo "Unexpected privileged service or policy in Basic Edition" >&2
+            exit 1
+          fi
+          python3 - <<'PY'
+          from pathlib import Path
+          import zipfile
+          root = Path.cwd()
+          excluded = {'.git', '.pybuild', '.pytest_cache', '__pycache__', 'build', 'dist', '.debhelper', 'jatayu-driver-assistant'}
+          target = root.parent / 'jatayu-driver-assistant-v1.2.5-source.zip'
+          with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as z:
+              for path in sorted(root.rglob('*')):
+                  rel = path.relative_to(root)
+                  if path.is_file() and not any(p in excluded or p.endswith('.egg-info') for p in rel.parts):
+                      z.write(path, rel.as_posix())
+          with zipfile.ZipFile(target) as z:
+              assert z.testzip() is None
+              for required in ('LICENSE', 'README.md', 'debian/control', 'debian/changelog', 'pyproject.toml'):
+                  assert required in z.namelist(), required
+          PY
+          (cd .. && sha256sum jatayu-driver-assistant_1.2.5-1_all.deb jatayu-driver-assistant-v1.2.5-source.zip > SHA256SUMS.txt)
+          cat ../SHA256SUMS.txt
+      - name: Publish latest stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          cat > /tmp/release-notes.md <<'EOF'
+          ## Jatayu Driver Assistant Basic v1.2.5 — Stable Release
+
+          This update corrects the Overview **Hardware Insights** banner on compact desktops (including 1366×768), preventing clipped headings and overlapping statistics cards.
+
+          ### Improvements
+          - Fully readable English and Hindi Hardware Insights banner
+          - Responsive Overview with vertical scrolling when space is limited
+          - Preserves the existing device information and hardware diagnostics
+          - Retains all read-only security hardening from v1.2.4
+
+          ### Download and install
+          Download the attached `jatayu-driver-assistant_1.2.5-1_all.deb` and install it on Debian 13 / JatayuOS:
+          ```bash
+          sudo apt install ./jatayu-driver-assistant_1.2.5-1_all.deb
+          ```
+
+          **This is a read-only driver information utility.** It does not install, repair, or remove drivers.
+
+          **License:** GPL-3.0-or-later. Verify release downloads using the attached SHA256SUMS.txt file.
+          EOF
+          gh release create v1.2.5 \
+            ../jatayu-driver-assistant_1.2.5-1_all.deb \
+            ../jatayu-driver-assistant-v1.2.5-source.zip \
+            ../SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Jatayu Driver Assistant Basic v1.2.5" \
+            --notes-file /tmp/release-notes.md \
+            --latest
