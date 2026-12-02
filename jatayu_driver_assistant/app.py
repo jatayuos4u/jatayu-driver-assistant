@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (
     QPushButton, QComboBox, QLineEdit, QTableWidget, QTableWidgetItem,
     QHeaderView, QFileDialog, QMessageBox, QFrame, QStackedWidget,
     QAbstractItemView, QGraphicsDropShadowEffect, QProgressBar, QScrollArea,
-    QSizePolicy, QDialog, QDialogButtonBox, QTextEdit,
+    QSizePolicy, QDialog, QDialogButtonBox, QTextEdit, QLayout,
 )
 from .scanner import scan_all, binding_state, summarize
 from .diagnostics import analyze
@@ -179,7 +179,7 @@ class Window(QMainWindow):
         self.side_info.setObjectName('sideInfo')
         side.addWidget(self.side_info)
         side.addSpacing(12)
-        self.version = self.label('v1.2.4  •  BASIC', 'version')
+        self.version = self.label('v1.2.5  •  BASIC', 'version')
         side.addWidget(self.version)
         outer.addWidget(self.sidebar)
 
@@ -218,7 +218,7 @@ class Window(QMainWindow):
         self.footer_status = self.label('', 'footer')
         footer.addWidget(self.footer_status)
         footer.addStretch()
-        self.footer_version = self.label('JATAYUOS  •  1.2.4', 'footer')
+        self.footer_version = self.label('JATAYUOS  •  1.2.5', 'footer')
         footer.addWidget(self.footer_version)
         content_layout.addLayout(footer)
         self.apply_theme()
@@ -243,16 +243,27 @@ class Window(QMainWindow):
     def build_overview(self):
         page = QWidget()
         layout = QVBoxLayout(page)
-        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setContentsMargins(0, 0, 12, 0)
         layout.setSpacing(18)
+        # Critical: let the overview grow to its content's true minimum height.
+        # At 1366x768 the page becomes vertically scrollable instead of forcing
+        # the hero and metric cards to occupy overlapping geometry.
+        layout.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
         hero = QFrame(objectName='hero')
+        # Reserve enough height for the two-line English heading, description,
+        # and localized text even when the overview panel is compressed.
+        hero.setMinimumHeight(164)
+        hero.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
         hero_layout = QHBoxLayout(hero)
         hero_layout.setContentsMargins(25, 22, 25, 22)
         hero_text = QVBoxLayout()
-        hero_text.setSpacing(8)
+        hero_text.setSpacing(6)
         self.hero_badge = self.label('', 'heroBadge')
         self.hero_title = self.label('', 'heroTitle')
         self.hero_title.setWordWrap(True)
+        # Two 24px title lines need a stable minimum, especially at 768px screens.
+        self.hero_title.setMinimumHeight(64)
+        self.hero_title.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
         self.hero_desc = self.label('', 'heroDesc')
         self.hero_desc.setWordWrap(True)
         hero_text.addWidget(self.hero_badge)
@@ -303,7 +314,9 @@ class Window(QMainWindow):
         self.preview_scroll.setWidgetResizable(True)
         self.preview_scroll.setFrameShape(QFrame.Shape.NoFrame)
         self.preview_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.preview_scroll.setMinimumHeight(250)
+        # Allow the device preview to shrink before the banner text gets clipped
+        # on shorter desktops; the preview itself remains scrollable.
+        self.preview_scroll.setMinimumHeight(150)
         self.preview_scroll.setMaximumHeight(340)
         preview_body = QWidget()
         preview_body.setObjectName('previewBody')
@@ -344,7 +357,13 @@ class Window(QMainWindow):
         self.notice = self.label('', 'notice')
         self.notice.setWordWrap(True)
         layout.addWidget(self.notice)
-        self.stack.addWidget(page)
+        self.overview_scroll = QScrollArea()
+        self.overview_scroll.setObjectName('overviewScroll')
+        self.overview_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.overview_scroll.setWidgetResizable(True)
+        self.overview_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.overview_scroll.setWidget(page)
+        self.stack.addWidget(self.overview_scroll)
 
     def build_devices(self):
         page = QWidget()
@@ -1501,8 +1520,8 @@ class Window(QMainWindow):
     def update_about(self):
         hi = self.language == 'hi'
         self.about_title.setText('जटायु ड्राइवर असिस्टेंट' if hi else 'Jatayu Driver Assistant')
-        self.about_text.setText(('संस्करण 1.2.4 • हार्डवेयर जाँच और सुरक्षित ड्राइवर सुझावों के लिए ऐप।'
-            if hi else 'Version 1.2.4 • Read-only hardware diagnostics and driver recommendations.'))
+        self.about_text.setText(('संस्करण 1.2.5 • हार्डवेयर जाँच और सुरक्षित ड्राइवर सुझावों के लिए ऐप।'
+            if hi else 'Version 1.2.5 • Read-only hardware diagnostics and driver recommendations.'))
         self.about_os_title.setText('जटायुOS के बारे में' if hi else 'About JatayuOS')
         self.about_os_desc.setText(('JatayuOS एक Linux वितरण परियोजना है। यह ऐप Debian 13 और KDE Plasma 6 के लिए बनाया गया है।'
             if hi else 'JatayuOS is a Linux distribution project. This assistant is developed for its Debian 13 and KDE Plasma 6 environment.'))
@@ -1511,9 +1530,9 @@ class Window(QMainWindow):
         self.website_button.setText('वेबसाइट खोलें  ↗' if hi else 'Visit JatayuOS website  ↗')
         self.about_app_title.setText('एप्लिकेशन की जानकारी' if hi else 'Application information')
         self.about_app_info.setText((
-            'संस्करण: 1.2.4\nलक्ष्य: Debian 13 / KDE Plasma 6\nलाइसेंस: GPL-3.0-or-later\n'
+            'संस्करण: 1.2.5\nलक्ष्य: Debian 13 / KDE Plasma 6\nलाइसेंस: GPL-3.0-or-later\n'
             'विकास: JatayuOS Project\nस्रोत: github.com/jatayuos4u/jatayu-driver-assistant'
-            if hi else 'Version: 1.2.4\nTarget: Debian 13 / KDE Plasma 6\n'
+            if hi else 'Version: 1.2.5\nTarget: Debian 13 / KDE Plasma 6\n'
             'License: GPL-3.0-or-later\nDeveloper: JatayuOS Project\nSource: github.com/jatayuos4u/jatayu-driver-assistant'))
         self.about_safety.setText(('सुरक्षा: बेसिक संस्करण केवल जानकारी दिखाता है; ड्राइवर इंस्टॉल या रिपेयर नहीं करता।'
             if hi else 'Safety: Basic Edition is read-only; it cannot install or repair drivers.'))
@@ -1682,7 +1701,7 @@ class Window(QMainWindow):
                                                    'jatayu-hardware-report.json', 'JSON (*.json)')
         if not filename:
             return
-        payload = {'application': 'Jatayu Driver Assistant', 'version': '1.2.4',
+        payload = {'application': 'Jatayu Driver Assistant', 'version': '1.2.5',
                    'generated_utc': datetime.now(timezone.utc).isoformat(),
                    'disclaimer': tr('en', 'disclaimer'),
                    'summary': summarize(self.devices),

@@ -28,10 +28,10 @@ jobs:
           dpkg-buildpackage -us -uc -b
       - name: Verify unprivileged Basic Edition
         run: |
-          package=../jatayu-driver-assistant_1.2.4-1_all.deb
+          package=../jatayu-driver-assistant_1.2.5-1_all.deb
           test -f "$package"
           test "$(dpkg-deb -f "$package" Package)" = jatayu-driver-assistant
-          test "$(dpkg-deb -f "$package" Version)" = 1.2.4-1
+          test "$(dpkg-deb -f "$package" Version)" = 1.2.5-1
           if dpkg-deb --contents "$package" | grep -E 'polkit-1/actions|dbus-1/system-services|dbus-1/system.d'; then
             echo "Unexpected privileged service/policy in Basic Edition" >&2
             exit 1
@@ -40,12 +40,12 @@ jobs:
       - name: Stage tested Debian package
         run: |
           mkdir -p dist
-          cp ../jatayu-driver-assistant_1.2.4-1_all.deb dist/
+          cp ../jatayu-driver-assistant_1.2.5-1_all.deb dist/
 
-      - name: Upload v1.2.4 testing Debian package
+      - name: Upload v1.2.5 testing Debian package
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: jatayu-driver-assistant_1.2.4-1_all
-          path: dist/jatayu-driver-assistant_1.2.4-1_all.deb
+          name: jatayu-driver-assistant_1.2.5-1_all
+          path: dist/jatayu-driver-assistant_1.2.5-1_all.deb
           if-no-files-found: error
           retention-days: 14
